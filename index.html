@@ -1225,7 +1225,7 @@
 </head>
 <body>
     <!-- 버전 정보 배지 -->
-    <div class="version-badge">Version: v1.0.39</div>
+    <div class="version-badge">Version: v1.0.40</div>
 
     <!-- 로그인 화면 -->
     <div id="loginScreen" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; z-index: 10000;">
@@ -1802,10 +1802,7 @@
                 return;
             }
 
-            const inputLink = document.getElementById('videoLink').value.trim();
-            const secondaryReferer = getSecondaryReferer().trim();
-            const hasSecondaryPrefix = secondaryReferer !== '' && inputLink.startsWith(secondaryReferer);
-            const videoLink = hasSecondaryPrefix ? inputLink.slice(secondaryReferer.length) : inputLink;
+            const { videoLink, finalLink } = getVideoLinksForSave(globalReferer);
             const productNumber = document.getElementById('productNumber').value.trim();
             const actorNameInput = document.getElementById('actorName').value.trim();
             const videoContent = document.getElementById('videoContent').value.trim();
@@ -1850,8 +1847,6 @@
                     .filter(name => name.length > 0);
             }
 
-            const finalLink = hasSecondaryPrefix ? videoLink : videoLink + globalReferer;
-
             // 썸네일 처리 (로컬 Base64 저장)
             let thumbnail = null;
             const thumbnailInput = document.getElementById('videoThumbnail');
@@ -1895,6 +1890,16 @@
             closeAddVideoModal();
         }
 
+        function getVideoLinksForSave(globalReferer) {
+            const inputLink = document.getElementById('videoLink').value.trim();
+            const secondaryReferer = getSecondaryReferer().trim();
+            if (secondaryReferer && inputLink.startsWith(secondaryReferer)) {
+                const videoLink = inputLink.slice(secondaryReferer.length);
+                return { videoLink, finalLink: videoLink };
+            }
+            return { videoLink: inputLink, finalLink: inputLink + globalReferer };
+        }
+
         // 동영상 수정 함수
         async function updateVideo() {
             // 글로벌 Referer 먼저 확인
@@ -1904,7 +1909,7 @@
                 return;
             }
 
-            const videoLink = document.getElementById('videoLink').value.trim();
+            const { videoLink, finalLink } = getVideoLinksForSave(globalReferer);
             const productNumber = document.getElementById('productNumber').value.trim();
             const actorNameInput = document.getElementById('actorName').value.trim();
             const videoContent = document.getElementById('videoContent').value.trim();
@@ -1942,8 +1947,6 @@
                     .map(name => name.trim())
                     .filter(name => name.length > 0);
             }
-
-            const finalLink = videoLink + globalReferer;
 
             // 썸네일 처리 (로컬 Base64 저장)
             let thumbnail = null;
