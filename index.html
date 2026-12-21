@@ -1225,7 +1225,7 @@
 </head>
 <body>
     <!-- 버전 정보 배지 -->
-    <div class="version-badge">Version: v1.0.37</div>
+    <div class="version-badge">Version: v1.0.38</div>
 
     <!-- 로그인 화면 -->
     <div id="loginScreen" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; z-index: 10000;">
@@ -1863,7 +1863,7 @@
             // localStorage에서 목록 가져오기
             const videos = getVideos();
             videos.push(video);
-            saveVideos(videos);
+            saveVideoChange(videos, video);
 
             // 입력 필드 초기화
             document.getElementById('videoLink').value = '';
@@ -1958,7 +1958,7 @@
                     subtitleUrl: subtitleUrl,
                     subtitleEnabled: subtitleEnabled
                 };
-                saveVideos(videos);
+                saveVideoChange(videos, videos[index]);
 
                 // 리스트 업데이트
                 renderSidebar();
@@ -1972,6 +1972,12 @@
             }
         }
 
+        function saveVideoChange(videos, video) {
+            video.updatedAt = Date.now();
+            window.currentVideoPage = 1;
+            saveVideos(videos);
+        }
+
         // 수정 모달의 자막 체크박스 자동 저장 (사용하지 않음)
         function autoSaveSubtitleEnabled() {
             // 세부정보 읽기 전용 모드에서만 자동 저장
@@ -1983,7 +1989,7 @@
             if (index !== -1) {
                 const subtitleEnabled = document.getElementById('subtitleEnabled').checked;
                 videos[index].subtitleEnabled = subtitleEnabled;
-                saveVideos(videos);
+                saveVideoChange(videos, videos[index]);
                 renderSidebar();
                 renderList();
             }
@@ -1998,7 +2004,7 @@
             if (index !== -1) {
                 const subtitleEnabled = document.getElementById('modalSubtitleEnabled').checked;
                 videos[index].subtitleEnabled = subtitleEnabled;
-                saveVideos(videos);
+                saveVideoChange(videos, videos[index]);
                 renderSidebar();
                 renderList();
             }
@@ -2382,7 +2388,7 @@
             }
 
             // 현재 필터에 맞는 영상만 필터링
-            let filteredVideos = allVideos;
+            let filteredVideos = allVideos.slice();
 
             // 배우 필터
             if (currentFilter !== '전체') {
@@ -2434,12 +2440,10 @@
                 });
             }
 
-            // 정렬: 필터가 '전체'일 때는 최신순, 아니면 별점순
-            if (currentFilter === '전체' && (currentRatingFilter === null || currentRatingFilter === undefined)) {
-                filteredVideos.sort((a, b) => b.id - a.id);
-            } else {
-                filteredVideos.sort((a, b) => (b.rating || 0) - (a.rating || 0));
-            }
+            // 수정 시각이 없는 기존 영상은 등록 시각인 id를 사용합니다.
+            filteredVideos.sort((a, b) =>
+                (b.updatedAt ?? b.id) - (a.updatedAt ?? a.id) || b.id - a.id
+            );
 
             videoCount.textContent = filteredVideos.length;
 
@@ -2599,7 +2603,7 @@
                 } else {
                     video.rating = rating;
                 }
-                saveVideos(videos);
+                saveVideoChange(videos, video);
                 renderList();
                 renderSidebar();
                 closeModal();
@@ -2907,6 +2911,7 @@
                 const globalReferer = getGlobalReferer();
                 const dataToDownload = videos.map(v => ({
                     id: v.id,
+                    updatedAt: v.updatedAt,
                     productNumber: v.productNumber,
                     actors: v.actors,
                     content: v.content,
