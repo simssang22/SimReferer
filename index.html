@@ -1225,7 +1225,7 @@
 </head>
 <body>
     <!-- 버전 정보 배지 -->
-    <div class="version-badge">Version: v1.0.44</div>
+    <div class="version-badge">Version: v1.0.45</div>
 
     <!-- 로그인 화면 -->
     <div id="loginScreen" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; z-index: 10000;">
@@ -1504,6 +1504,16 @@
                 </div>
 
                 <div class="modal-section">
+                    <label class="modal-label" for="productActorInput">품번과 배우 이름 한 번에 입력 (선택)</label>
+                    <input
+                        type="text"
+                        id="productActorInput"
+                        placeholder="예: SDMM-251R 시시도 리호/하루나 노아"
+                        oninput="fillProductAndActors(this.value)"
+                    >
+                </div>
+
+                <div class="modal-section">
                     <label class="modal-label">별점</label>
                     <div class="rating-stars" id="ratingStars">
                         <span class="rating-star" onclick="setRating(1)">☆</span>
@@ -1774,11 +1784,12 @@
             if (!productNumber) {
                 statusSpan.textContent = '';
                 statusSpan.style.color = '';
+                statusSpan.title = '';
                 return;
             }
 
             const videos = getVideos();
-            const isDuplicate = videos.some(v => v.productNumber === productNumber);
+            const isDuplicate = videos.some(v => v.productNumber === productNumber && v.id !== window.currentEditingVideoId);
 
             if (isDuplicate) {
                 statusSpan.textContent = '❌';
@@ -1795,6 +1806,25 @@
             return input.split(/[,/#]/)
                 .map(name => name.trim())
                 .filter(Boolean);
+        }
+
+        function resetProductActorInput() {
+            document.getElementById('productActorInput').value = '';
+            const status = document.getElementById('productNumberStatus');
+            status.textContent = '';
+            status.title = '';
+        }
+
+        function fillProductAndActors(input) {
+            const text = input.trim();
+            const code = text.split(/\s/, 1)[0];
+            const productNumber = code.replace(/R$/, '');
+            const productInput = document.getElementById('productNumber');
+            if (productInput.value !== productNumber) {
+                productInput.value = productNumber;
+                checkProductNumberDuplicate();
+            }
+            document.getElementById('actorName').value = parseActorNames(text.slice(code.length)).join(', ');
         }
 
         // 동영상 추가 함수
@@ -1870,6 +1900,7 @@
             document.getElementById('videoLink').value = '';
             document.getElementById('productNumber').value = '';
             document.getElementById('actorName').value = '';
+            resetProductActorInput();
             document.getElementById('videoContent').value = '';
             document.getElementById('videoRating').value = '0';
             document.getElementById('subtitleUrl').value = '';
@@ -3250,6 +3281,7 @@
             document.getElementById('videoLink').value = '';
             document.getElementById('productNumber').value = '';
             document.getElementById('actorName').value = '';
+            resetProductActorInput();
             document.getElementById('videoContent').value = '';
             document.getElementById('videoRating').value = '0';
             document.getElementById('subtitleUrl').value = '';
@@ -3294,6 +3326,7 @@
             document.getElementById('videoLink').value = video.originalLink;
             document.getElementById('productNumber').value = video.productNumber || '';
             document.getElementById('actorName').value = (video.actors || []).join(', ');
+            resetProductActorInput();
             document.getElementById('videoContent').value = video.content || '';
             document.getElementById('subtitleUrl').value = video.subtitleUrl || '';
             document.getElementById('subtitleEnabled').checked = video.subtitleEnabled || false;
